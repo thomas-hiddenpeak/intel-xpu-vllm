@@ -13,6 +13,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from acceptance_attestation import (
+        AttestationError,
+        load_attestation,
+        validate_attestation_identity,
+    )
+except ModuleNotFoundError:  # Imported as release.generate_manifest in tests.
+    from release.acceptance_attestation import (
+        AttestationError,
+        load_attestation,
+        validate_attestation_identity,
+    )
+
 
 VERSION_RE = re.compile(r"^v\d+\.\d+\.\d+(?:-rc\.\d+)?$")
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -146,6 +159,21 @@ def build_manifest(args: argparse.Namespace) -> dict[str, Any]:
         acceptance_attestation = relative_file_record(
             root, args.acceptance_attestation
         )
+        try:
+            attestation = load_attestation(root / args.acceptance_attestation)
+            validate_attestation_identity(
+                attestation,
+                root=root,
+                expected_image=args.image,
+                expected_digest=args.digest,
+                expected_commit=args.commit,
+                expected_profile=args.profile,
+                expected_model_lock=args.model_lock,
+            )
+        except AttestationError as exc:
+            raise ManifestError(
+                f"acceptance attestation does not match release identity: {exc}"
+            ) from exc
     else:
         if args.acceptance_attestation:
             raise ManifestError(
