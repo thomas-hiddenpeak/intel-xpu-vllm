@@ -14,7 +14,7 @@ fail() { printf 'FAIL  %s\n' "$*" >&2; failures=$((failures + 1)); }
 [[ "$(uname -s)" == "Linux" ]] && pass "Linux host" || fail "Linux is required"
 [[ "$(uname -m)" == "x86_64" ]] && pass "x86_64 host" || fail "linux/amd64 is required"
 
-for command_name in curl python3; do
+for command_name in curl jq python3; do
   if command -v "${command_name}" >/dev/null 2>&1; then
     pass "${command_name} found"
   else

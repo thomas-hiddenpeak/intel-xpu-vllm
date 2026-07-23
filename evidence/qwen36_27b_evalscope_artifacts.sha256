@@ -1,0 +1,23 @@
+# Local source artifact identities for the 2026-07-18 engineering evaluation.
+# Raw eval-results are deliberately not tracked; restore them at these paths
+# before using sha256sum --check on this file.
+5c3a0bc4ddd51bb4330619473fcfbb109df7c10529a794ce5bf28e8f42e77518  eval-results/mtp1-framework/arc20/reports/qwen3.6-27b-awq-int4-mtp/arc.json
+360c11d11e4d140592c97a118b8d80158d862d10ed2da14bbbf79ba4ea798579  eval-results/mtp1-framework/gsm8k20/reports/qwen3.6-27b-awq-int4-mtp/gsm8k.json
+379213e13af7aca0c8ced6b07590dbde5575bb7d524d93aaaf54910379edff00  eval-results/mtp1-framework/ceval-network/reports/qwen3.6-27b-awq-int4-mtp/ceval.json
+77201b915c3171ddebc792815fcb7241f0b207cc9b6c2990e815b52b1f4a21de  eval-results/mtp1-framework/perf256x64/qwen3.6-27b-awq-int4-mtp/parallel_1_number_20/benchmark_summary.json
+79365cbeb71fd245508f41c4571c425c391f5f24c4b77b735b9f746209abf433  eval-results/mtp2-framework/arc20/reports/qwen3.6-27b-awq-int4-mtp-2/arc.json
+112e2a30e8b875779caf618ca6eb88bab540c637ae3b0568512148ac16fa4ca8  eval-results/mtp2-framework/gsm8k20/reports/qwen3.6-27b-awq-int4-mtp-2/gsm8k.json
+7c10cdbb95cf0df91f47247fd45419bf3c54e92320a623aaaeed3c9490b09a07  eval-results/mtp2-framework/ceval-network/reports/qwen3.6-27b-awq-int4-mtp-2/ceval.json
+fb8ae4abdfcc35b6f46b703331b76355169182d13ae5441c237cc625fc24dfff  eval-results/mtp2-framework/perf256x64/qwen3.6-27b-awq-int4-mtp-2/parallel_1_number_20/benchmark_summary.json
+5321b6aa740bc71471cf58a54c43adfa725cddafb2731bc2cea3ef1c84c6b315  eval-results/mtp3-framework/arc20/reports/qwen3.6-27b-awq-int4-mtp-3/arc.json
+ec5b0ec82717c5002444839797d16af1c5e57799d96346b1f5bde842624fca03  eval-results/mtp3-framework/gsm8k20/reports/qwen3.6-27b-awq-int4-mtp-3/gsm8k.json
+58d92b5b897fceddb96236546310aa4fb1dd7d66709ac4271c2098585e04090c  eval-results/mtp3-framework/ceval-network/reports/qwen3.6-27b-awq-int4-mtp-3/ceval.json
+118cf807b199bcd1281531b81796b618858371a68ac10ff1267ef37ecd28410a  eval-results/mtp3-framework/perf256x64/qwen3.6-27b-awq-int4-mtp-3/parallel_1_number_20/benchmark_summary.json
+c8dbe39b8f2fc890ebafa1437b2b2f39cc23bf5a3b72c5a4782a515fd0680f78  eval-results/mtp4-framework/arc20/reports/qwen3.6-27b-awq-int4-mtp-4/arc.json
+aea4cb0b72a9e6bfca930a1aa455c090439acf6b3220ee9c8fea51bc279266d8  eval-results/mtp4-framework/gsm8k20/reports/qwen3.6-27b-awq-int4-mtp-4/gsm8k.json
+f7255d00a971884c3290b706baac2d631e18df31e6e6de986f92ad30bdd8497a  eval-results/mtp4-framework/ceval-network/reports/qwen3.6-27b-awq-int4-mtp-4/ceval.json
+1be3ec29d00c3bb2b7facd0ca3a8f3d5d66d79f409762d8c2c6244700e2f1f7e  eval-results/mtp4-framework/perf256x64/qwen3.6-27b-awq-int4-mtp-4/parallel_1_number_20/benchmark_summary.json
+b6ae0871ad251e7fcb7d7fa5dec58ce3336966cdcc364fa72c9050e22895a3f7  eval-results/mtp5-arc-challenge-20/reports/qwen3.6-27b-awq-int4-mtp-5/arc.json
+cf163a4dbe473cf6b998e3a3e8af1fb240dfdd5a8887b44779640dca186e3fdb  eval-results/mtp5-gsm8k-20/reports/qwen3.6-27b-awq-int4-mtp-5/gsm8k.json
+50e43576db0ab858bf9bdfd8c5ecb7f57d96ae9bee8ead62b3af934a29cc214a  eval-results/mtp5-ceval-computer-network-system/reports/qwen3.6-27b-awq-int4-mtp-5/ceval.json
+73998e7ac5fa8eb02a0242e1181b155a7186d2d7f9f68fd3e35effab2f294c95  eval-results/mtp5-perf-strict-256x64/qwen3.6-27b-awq-int4-mtp-5/parallel_1_number_20/benchmark_summary.json

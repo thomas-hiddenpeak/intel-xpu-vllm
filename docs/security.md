@@ -14,15 +14,15 @@ Docker daemon 权限等价于宿主机 root 权限。只有受信任的管理员
 - 只读挂载具体模型叶目录，而不是整个用户目录或模型仓库根目录；
 - 使用私有 IPC 和 bridge network；
 - 容器内监听 `0.0.0.0`，但宿主机端口仅发布到 `127.0.0.1`；
-- `cap_drop: [ALL]` 后只加回经实机验证所需的 `DAC_OVERRIDE`，并启用 `no-new-privileges`；
+- `cap_drop: [ALL]` 后加回 `DAC_OVERRIDE` 并启用 `no-new-privileges`；该 capability 只在 35B 混合属主 checkpoint 上证明为必要，当前 Compose 对 27B 也保守保留；
 - 把缓存和临时目录放入明确的 volume/tmpfs；
 - 设置健康检查、停止宽限期和资源监控。
 
-当前派生模型目录包含混合属主的 `0600` hard-link shard。实机最小权限探测确认：只使用 `cap_drop: [ALL]` 时容器无法读取完整模型；唯一加回 `DAC_OVERRIDE` 后，17 个 lock 文件全部可读且 XPU probe 通过。因此当前发布合同是 **drop all + add only DAC_OVERRIDE**，不是零 capability，也不需要 `privileged`。如果后续把完整逻辑模型复制为容器身份可读的统一属主/权限，应重新执行负向与正向探测，并优先移除 `DAC_OVERRIDE`。
+35B 派生模型目录包含混合属主的 `0600` hard-link shard。实机最小权限探测确认：只使用 `cap_drop: [ALL]` 时容器无法读取完整模型；唯一加回 `DAC_OVERRIDE` 后，17 个 lock 文件全部可读且 XPU probe 通过。因此 35B 当前发布合同是 **drop all + add only DAC_OVERRIDE**，不是零 capability，也不需要 `privileged`。这不是所有兼容模型的固有需求；27B 文件当前不需要借此绕过 `0600`，但 Compose 尚未拆分 profile-specific capability。只有完成对应负向与正向探测后，才能为该 profile 移除它。
 
 只有在同一候选 digest 的 XPU 实测证明必要时，才逐项放宽其他限制。不得为了绕过模型目录权限问题而启用 `privileged`，也不得无依据增加 `SYS_ADMIN` 等宽泛 capability。
 
-模型目录的所有父目录必须允许容器身份遍历，config、index 和每个 shard 必须在上述 capability 合同下可读。上线前应从实际镜像内部执行 17 个 lock 文件的只读打开测试以及“移除 `DAC_OVERRIDE` 应被 `0600` shard 拒绝”的负向检查，防止 Compose 权限悄然扩大。模型挂载保持 `:ro`，派生过程使用独立、显式可写的工作目录。
+模型目录的所有父目录必须允许容器身份遍历，config、index 和每个 shard 必须在所选 profile 的 capability 合同下可读。35B 上线前应从实际镜像内部执行 17 个 lock 文件的只读打开测试以及“移除 `DAC_OVERRIDE` 应被 `0600` shard 拒绝”的负向检查，防止 Compose 权限悄然扩大。模型挂载保持 `:ro`，派生过程使用独立、显式可写的工作目录。
 
 ## 网络和鉴权
 

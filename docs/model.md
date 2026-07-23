@@ -1,4 +1,15 @@
-# Model preparation and integrity
+# 35B release model preparation and integrity
+
+This page defines the formal v0.1.0 35B model contract. The runtime can also
+load the separately evaluated `Qwen3.6-27B-AWQ-INT4` checkpoint through
+`profiles/qwen27-awq-mtp3.env`, but that compatibility path does not reuse this
+17-file lock, derivation recipe, or release attestation. See
+`evidence/qwen36_27b_mtp_evalscope.md` for its evidence boundary.
+
+The 27B profile instead uses
+`model/qwen36-27b-awq-int4.engineering.lock.json`: a complete 19-file SHA-256
+identity for the locally evaluated checkpoint. It improves reproducibility but
+does not promote the 27B path to a formal image/model acceptance contract.
 
 ## Release model
 
