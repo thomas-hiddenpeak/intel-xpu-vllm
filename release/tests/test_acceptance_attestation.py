@@ -93,6 +93,38 @@ def test_positive_attestation_binds_all_inputs(tmp_path: Path) -> None:
     assert value["subject"]["image_digest"] == DIGEST
 
 
+def test_generator_accepts_hashed_empty_result_file(tmp_path: Path) -> None:
+    make_bundle(tmp_path)
+    empty = tmp_path / "evidence/run/empty.stderr.log"
+    empty.write_bytes(b"")
+    result = tmp_path / "evidence/run/report.json"
+    manifest = tmp_path / "evidence/run/result-manifest.sha256"
+    manifest.write_text(
+        f"{file_sha(empty)}  empty.stderr.log\n"
+        f"{file_sha(result)}  report.json\n",
+        encoding="utf-8",
+    )
+    summary = tmp_path / "evidence/run/acceptance-summary.json"
+    summary_value = json.loads(summary.read_text(encoding="utf-8"))
+    summary_value["evidence_manifest"].update(
+        {"entries": 2, "sha256": file_sha(manifest)}
+    )
+    write_json(summary, summary_value)
+    value = build_attestation(
+        root=tmp_path,
+        acceptance_summary="evidence/run/acceptance-summary.json",
+        result_manifest="evidence/run/result-manifest.sha256",
+        image_repository=IMAGE,
+        image_digest=DIGEST,
+        source_commit=COMMIT,
+        profile="profiles/profile.env",
+        model_lock="model/model.lock.json",
+        created_at=CREATED_AT,
+    )
+    validate(tmp_path, value)
+    assert value["acceptance"]["results"][0]["bytes"] == 0
+
+
 def test_detached_identity_checks_repo_configuration_without_result_bundle(
     tmp_path: Path,
 ) -> None:

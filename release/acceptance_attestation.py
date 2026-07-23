@@ -95,10 +95,12 @@ def secure_regular_file(root: Path, relative: str) -> Path:
     return current
 
 
-def file_record(root: Path, relative: str) -> dict[str, Any]:
+def file_record(
+    root: Path, relative: str, *, allow_empty: bool = False
+) -> dict[str, Any]:
     path = secure_regular_file(root, relative)
     size = path.stat().st_size
-    if size < 1:
+    if size < 1 and not allow_empty:
         raise AttestationError(f"referenced file is empty: {relative}")
     return {
         "path": relative,
@@ -197,7 +199,7 @@ def parse_result_manifest(
         if relative in seen:
             raise AttestationError(f"duplicate result manifest path: {entry}")
         seen.add(relative)
-        record = file_record(root, relative)
+        record = file_record(root, relative, allow_empty=True)
         if record["sha256"] != expected_hash:
             raise AttestationError(f"result hash mismatch: {entry}")
         records.append(record)
@@ -297,7 +299,9 @@ def build_attestation(
     }
 
 
-def validate_file_record(value: Any, label: str) -> None:
+def validate_file_record(
+    value: Any, label: str, *, allow_empty: bool = False
+) -> None:
     if not isinstance(value, dict) or set(value) != {"path", "sha256", "bytes"}:
         raise AttestationError(f"{label} must be a strict file record")
     canonical_relative(value.get("path"))
@@ -305,8 +309,10 @@ def validate_file_record(value: Any, label: str) -> None:
         value["sha256"]
     ):
         raise AttestationError(f"{label}.sha256 is invalid")
-    if type(value.get("bytes")) is not int or value["bytes"] < 1:
-        raise AttestationError(f"{label}.bytes must be a positive integer")
+    minimum = 0 if allow_empty else 1
+    if type(value.get("bytes")) is not int or value["bytes"] < minimum:
+        description = "non-negative" if allow_empty else "positive"
+        raise AttestationError(f"{label}.bytes must be a {description} integer")
 
 
 def validate_structure(value: dict[str, Any]) -> None:
@@ -368,7 +374,9 @@ def validate_structure(value: dict[str, Any]) -> None:
     if not isinstance(results, list) or not results:
         raise AttestationError("acceptance.results must be a non-empty array")
     for index, record in enumerate(results):
-        validate_file_record(record, f"acceptance.results[{index}]")
+        validate_file_record(
+            record, f"acceptance.results[{index}]", allow_empty=True
+        )
     paths = [record["path"] for record in results]
     if paths != sorted(paths) or len(paths) != len(set(paths)):
         raise AttestationError("acceptance.results paths must be sorted and unique")
@@ -447,13 +455,16 @@ def validate_attestation(
     root_path = resolve_root(root)
 
     acceptance = value["acceptance"]
-    records = [
+    nonempty_records = [
         acceptance["summary"],
         acceptance["result_manifest"],
-        *acceptance["results"],
     ]
-    for record in records:
+    for record in nonempty_records:
         actual = file_record(root_path, record["path"])
+        if actual != record:
+            raise AttestationError(f"file record mismatch: {record['path']}")
+    for record in acceptance["results"]:
+        actual = file_record(root_path, record["path"], allow_empty=True)
         if actual != record:
             raise AttestationError(f"file record mismatch: {record['path']}")
 
