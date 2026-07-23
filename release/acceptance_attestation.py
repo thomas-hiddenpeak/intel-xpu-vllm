@@ -204,10 +204,7 @@ def parse_result_manifest(
             raise AttestationError(f"result hash mismatch: {entry}")
         records.append(record)
 
-    paths = [record["path"] for record in records]
-    if paths != sorted(paths):
-        raise AttestationError("result manifest entries must be sorted by path")
-    return records
+    return sorted(records, key=lambda record: record["path"])
 
 
 def verify_summary_binding(

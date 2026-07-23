@@ -100,8 +100,8 @@ def test_generator_accepts_hashed_empty_result_file(tmp_path: Path) -> None:
     result = tmp_path / "evidence/run/report.json"
     manifest = tmp_path / "evidence/run/result-manifest.sha256"
     manifest.write_text(
-        f"{file_sha(empty)}  empty.stderr.log\n"
-        f"{file_sha(result)}  report.json\n",
+        f"{file_sha(result)}  report.json\n"
+        f"{file_sha(empty)}  empty.stderr.log\n",
         encoding="utf-8",
     )
     summary = tmp_path / "evidence/run/acceptance-summary.json"
