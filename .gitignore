@@ -1,0 +1,11 @@
+.env
+.build-cache/*
+!.build-cache/.gitkeep
+.venv-evalscope/
+cache/
+dist/
+eval-results/
+acceptance-results/
+*.log
+**/__pycache__/
+*.pyc

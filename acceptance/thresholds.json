@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "contract_version": "2026-07-23-w4g32-mtp2-v1",
+  "framework": {
+    "name": "ModelScope EvalScope",
+    "version": "1.9.0",
+    "version_output": "evalscope 1.9.0"
+  },
+  "performance": {
+    "repetitions": 3,
+    "parallel": 1,
+    "warmup_requests": 2,
+    "formal_requests": 20,
+    "prompt_tokens_per_request": 256,
+    "output_tokens_per_request": 64,
+    "temperature": 0,
+    "seed": 42,
+    "stream": true,
+    "ignore_eos": true,
+    "normalized_payload_sha256": "00d771b3cd0a0963f9dadba7284b71a57db2c5dea29a24cd5fd4215def90c9b5",
+    "minimum_median_output_throughput_tok_s": 25.47,
+    "minimum_single_run_output_throughput_tok_s": 24.0,
+    "maximum_population_cv": 0.05,
+    "summary_reconciliation_abs_tolerance_tok_s": 0.001
+  },
+  "mtp": {
+    "method": "mtp",
+    "num_speculative_tokens": 2,
+    "metrics_scope_includes_warmup": true,
+    "expected_requests_per_window": 22,
+    "expected_prompt_tokens_per_window": 5632,
+    "expected_generation_tokens_per_window": 1408,
+    "minimum_exact_acceptance": 0.614845,
+    "informational_expected_exact_acceptance": 0.7102,
+    "required_counters": [
+      "vllm:spec_decode_num_drafts_total",
+      "vllm:spec_decode_num_draft_tokens_total",
+      "vllm:spec_decode_num_accepted_tokens_total",
+      "vllm:prompt_tokens_total",
+      "vllm:generation_tokens_total"
+    ]
+  },
+  "quality": {
+    "eval_backend": "Native",
+    "dataset_hub": "modelscope",
+    "eval_batch_size": 1,
+    "judge_strategy": "rule",
+    "temperature": 0,
+    "seed": 42,
+    "stream": true,
+    "enable_thinking": false,
+    "maximum_api_errors": 0,
+    "maximum_correct_to_wrong": 0,
+    "generated_text_byte_equality_is_gate": false,
+    "datasets": {
+      "arc": {
+        "directory": "arc20",
+        "dataset_name": "arc",
+        "subset": "ARC-Challenge",
+        "limit": 20,
+        "expected_samples": 20,
+        "minimum_correct": 15,
+        "max_tokens": 64,
+        "report_name": "arc.json",
+        "prediction_name": "arc_ARC-Challenge.jsonl",
+        "review_name": "arc_ARC-Challenge.jsonl",
+        "source_arrow_sha256": "e56914301ff03032cabc30b284e0e8d612cc56bac7b6a5ab4e7f35b31d6c3e32",
+        "source_dataset_info_sha256": "0283b62b86647b073f604593ee40e92a604e9b8d139aff161458ba5e489867a1"
+      },
+      "ceval": {
+        "directory": "ceval-network",
+        "dataset_name": "ceval",
+        "subset": "computer_network",
+        "limit": 20,
+        "expected_samples": 19,
+        "minimum_correct": 13,
+        "max_tokens": 32,
+        "report_name": "ceval.json",
+        "prediction_name": "ceval_computer_network.jsonl",
+        "review_name": "ceval_computer_network.jsonl",
+        "source_arrow_sha256": "c44b871e78a74ccf8cbc41340d8b46bdb433499f3361ca784b175947b9596ffe",
+        "source_dataset_info_sha256": "98dffd4adb144ecbcbfe0999275913a97db5d8f8943f2477c3470b6aa88d22a5"
+      }
+    }
+  }
+}

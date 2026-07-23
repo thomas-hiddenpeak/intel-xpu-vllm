@@ -1,0 +1,3 @@
+order,mtp,runs,run_order,output_mean_tok_s,output_cv_pct,pure_decode_mean_tok_s,mean_gain_mtp4_vs_mtp3,noise_guard_pct,quality_gate,response_identity,performance_decision,promotion
+1,3,2,1;3,29.2970,1.4824,38.1118,baseline,2.9648,PASS (39题 0 correct→wrong),与 MTP4 有 6/20 行差异,tie_or_unstable,blocked / retain MTP2 incumbent
+2,4,2,2;4,28.9530,0.3712,37.8146,-1.1742%,2.9648,PASS (39题 0 correct→wrong),与 MTP3 有 6/20 行差异,tie_or_unstable,blocked / retain MTP2 incumbent

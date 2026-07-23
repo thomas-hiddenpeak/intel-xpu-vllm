@@ -1,0 +1,15 @@
+.git/
+.github/
+.env
+.venv-evalscope/
+acceptance-results/
+cache/
+dist/
+docs/
+evidence/
+eval-results/
+model/
+release/
+tools/
+**/__pycache__/
+*.pyc

@@ -1,0 +1,54 @@
+diff --git a/vllm/model_executor/models/qwen3_5.py b/vllm/model_executor/models/qwen3_5.py
+--- a/vllm/model_executor/models/qwen3_5.py
++++ b/vllm/model_executor/models/qwen3_5.py
+@@ -538,6 +538,7 @@ class Qwen3_5ForCausalLMBase(nn.Module, SupportsPP, SupportsEagle3, IsHybrid):
+                 self.lm_head = ParallelLMHead(
+                     config.vocab_size,
+                     config.hidden_size,
++                    quant_config=self.quant_config,
+                     prefix=maybe_prefix(prefix, "lm_head"),
+                 )
+         else:
+@@ -582,6 +583,11 @@ class Qwen3_5ForCausalLMBase(nn.Module, SupportsPP, SupportsEagle3, IsHybrid):
+         loader = AutoWeightsLoader(
+             self,
+             skip_prefixes=["mtp."],
++            # A derived checkpoint can reuse the original shards, leaving the
++            # superseded BF16 tensor beside weight_packed/weight_scale. This
++            # option is consulted only when the target parameter is absent,
++            # so an ordinary unquantized lm_head still loads its weight.
++            ignore_unexpected_suffixes=["lm_head.weight"],
+         )
+         return loader.load_weights(weights)
+ 
+@@ -737,6 +743,7 @@ class Qwen3_5ForConditionalGeneration(Qwen3VLForConditionalGeneration, IsHybrid):
+         loader = AutoWeightsLoader(
+             self,
+             skip_prefixes=["mtp."],
++            ignore_unexpected_suffixes=["lm_head.weight"],
+         )
+         return loader.load_weights(weights, mapper=self.hf_to_vllm_mapper)
+
+diff --git a/vllm/model_executor/models/qwen3_5_mtp.py b/vllm/model_executor/models/qwen3_5_mtp.py
+--- a/vllm/model_executor/models/qwen3_5_mtp.py
++++ b/vllm/model_executor/models/qwen3_5_mtp.py
+@@ -381,6 +381,7 @@ class Qwen3_5MTP(nn.Module, SupportsMultiModal):
+                 self.lm_head = ParallelLMHead(
+                     config.vocab_size,
+                     config.hidden_size,
++                    quant_config=self.quant_config,
+                     prefix=maybe_prefix(prefix, "lm_head"),
+                 )
+         else:
+@@ -447,7 +448,9 @@ class Qwen3_5MTP(nn.Module, SupportsMultiModal):
+                     continue
+                 yield name, weight
+ 
+-        loader = AutoWeightsLoader(self)
++        loader = AutoWeightsLoader(
++            self, ignore_unexpected_suffixes=["lm_head.weight"]
++        )
+         return loader.load_weights(remap_weight_names(weights))
+ 
+ 
+ 

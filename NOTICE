@@ -1,0 +1,18 @@
+This repository packages an experimental Intel XPU vLLM runtime.
+
+The base container, vLLM, vLLM XPU kernels, Qwen model code and model weights
+remain subject to their respective upstream licenses and notices. The model
+weights are not included in this repository or in the runtime image. Review
+all upstream and model licenses before redistribution.
+
+The files under docker/patches modify vLLM commit
+0a4756bb5f3a11ca85655082284e52d69a8376ff and are distributed under Apache
+License 2.0. Their per-file purpose, validation and removal criteria are in
+docker/patches/PROVENANCE.md; the license text is reproduced beside them.
+
+The repository-root MIT license covers the project's independent source and
+documentation only. OCI images aggregate separately licensed upstream
+components, so their OCI license label is deliberately NOASSERTION.
+
+Intel, Qwen, Hugging Face, ModelScope and GitHub are trademarks of their
+respective owners. This project is not an official release from those owners.

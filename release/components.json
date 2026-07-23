@@ -1,0 +1,7 @@
+{
+  "compressed_tensors": "0.15.0.1",
+  "evalscope": "1.9.0",
+  "pytorch_xpu": "2.11",
+  "vllm": "0.21.1.dev17+g0a4756bb5",
+  "vllm_xpu_kernels": "0.1.9"
+}

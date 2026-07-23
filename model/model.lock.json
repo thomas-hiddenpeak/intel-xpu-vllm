@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "model_id": "Qwen3.6-35B-A3B-AWQ-CT-MTP-W4G32",
+  "artifact_kind": "derived-checkpoint",
+  "integrity": {
+    "status": "complete",
+    "file_count": 17,
+    "total_bytes": 22331543127,
+    "hash_algorithm": "sha256",
+    "verified_on": "2026-07-23",
+    "note": "All 17 logical files were read and hashed. Provenance paths are normalized and hard-link inode identity is intentionally not part of this portable lock."
+  },
+  "provenance": {
+    "base_checkpoint": "mattbucci/Qwen3.6-35B-A3B-AWQ-CT",
+    "base_checkpoint_revision": "f9d2d0e69a095bbea6551baa6c41e25074201774",
+    "standalone_mtp_source": "https://modelscope.cn/models/RedHatAI/Qwen3.6-35B-A3B-NVFP4/resolve/master/model_mtp.safetensors",
+    "standalone_mtp_sha256": "68b2cabe2ff84bf3ba0fde0af082795e175a7ab427cb78e3b53df96e1d4dc929",
+    "lm_head_quantization": "W4A16 symmetric group-32, BF16 scales",
+    "required_runtime_capability": "Qwen3.5 target and MTP ParallelLMHead quant_config plus stale lm_head.weight ignore guard"
+  },
+  "files": [
+    {
+      "path": ".gitattributes",
+      "size": 1570,
+      "sha256": "34448b82c17d60fec9b65b1f093c115ddbaadc04beb1b0140b6bfed2e012a930"
+    },
+    {
+      "path": "README.md",
+      "size": 2252,
+      "sha256": "2ab8e407acfe595f38c7c5f84e9ce001308c083cd4a803f3054c697f199559ba"
+    },
+    {
+      "path": "chat_template.jinja",
+      "size": 7764,
+      "sha256": "e84f32a23fdda27689f868aa4a1a5621f41133e51a48d7f3efcbea2839574259"
+    },
+    {
+      "path": "config.json",
+      "size": 8857,
+      "sha256": "7d79bb44d55054f0073e9c2f7ec8d1735fa39bc8c4caa456e518843af5f731d8"
+    },
+    {
+      "path": "config.json.orig",
+      "size": 7426,
+      "sha256": "6ebfb062ad5595fde2c8c952290882c6d62746931024c6ff7166e77203fccd89"
+    },
+    {
+      "path": "derived-lm-head.json",
+      "size": 1531,
+      "sha256": "aeb1b145c3aefc5507a4a85441bc96b497a1e6fd3b668d8a1eccc2fd7dd16279"
+    },
+    {
+      "path": "generation_config.json",
+      "size": 213,
+      "sha256": "252e0efee3ded327704912616f3493a227cdc39eb4bab52fcae1ceb3ed5dc890"
+    },
+    {
+      "path": "model-lm-head-w4g32.safetensors",
+      "size": 286064960,
+      "sha256": "425d575153d7e4085da20821ebc4846c68cc39449232d3076adf4ea8df61566f"
+    },
+    {
+      "path": "model-vision.safetensors",
+      "size": 893179168,
+      "sha256": "c30928025d7671fe1e3e6e1c33db0cdfc01cd810ff9f425e18048d34cdcb999c"
+    },
+    {
+      "path": "model.safetensors",
+      "size": 19433918624,
+      "sha256": "c30f245255082676bd5fc4d7e4c0c374e3e67fb0d8aa621adda26c20116e78f1"
+    },
+    {
+      "path": "model.safetensors.index.json",
+      "size": 9074312,
+      "sha256": "36cce72c10911f14de2b9c1fb025d3f3974a1370f80ee5c6685c88c813beed8a"
+    },
+    {
+      "path": "mtp-provenance.json",
+      "size": 671,
+      "sha256": "1af05bee6e5e2d6390178ae11a3578cd8386954e2522ea214bca6cc39b2af21d"
+    },
+    {
+      "path": "mtp.safetensors",
+      "size": 1689283656,
+      "sha256": "68b2cabe2ff84bf3ba0fde0af082795e175a7ab427cb78e3b53df96e1d4dc929"
+    },
+    {
+      "path": "processor_config.json",
+      "size": 1191,
+      "sha256": "d89ef49ce9cd37fbf510158e13c1ef063d9286411c1ec9049932dbe0487143b1"
+    },
+    {
+      "path": "recipe.yaml",
+      "size": 449,
+      "sha256": "a98be94b1d6e82db3bca5db211bf3a7d70ee1df2d5b5417f6cecaf5f2eb4c3a8"
+    },
+    {
+      "path": "tokenizer.json",
+      "size": 19989343,
+      "sha256": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4"
+    },
+    {
+      "path": "tokenizer_config.json",
+      "size": 1140,
+      "sha256": "a4f52c2103a685c3d9f3022b3954246fbab865abd709ac69d8b8a98f79580564"
+    }
+  ]
+}

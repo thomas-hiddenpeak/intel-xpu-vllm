@@ -1,0 +1,143 @@
+diff --git a/vllm/model_executor/models/qwen3_5.py b/vllm/model_executor/models/qwen3_5.py
+--- a/vllm/model_executor/models/qwen3_5.py
++++ b/vllm/model_executor/models/qwen3_5.py
+@@ -94,6 +94,8 @@
+ from .utils import (
+     AutoWeightsLoader,
+     PPMissingLayer,
++    StageMissingLayer,
++    WeightsMapper,
+     _merge_multimodal_embeddings,
+     extract_layer_index,
+     is_pp_missing_parameter,
+@@ -290,6 +292,7 @@
+ 
+         params_dict = dict(self.named_parameters())
+         loaded_params: set[str] = set()
++        packed_shared_gate_parts: dict[str, dict[str, torch.Tensor]] = {}
+         expert_params_mapping = self.get_expert_mapping()
+         is_fused_expert = False
+         base_layer = (
+@@ -309,6 +312,59 @@
+             if name.startswith("mtp."):
+                 continue
+ 
++            # Qwen3.5 runs the scalar shared-expert gate as an unquantized
++            # ReplicatedLinear because packed WNA16 kernels do not support an
++            # output size of one. Some compressed-tensors checkpoints still
++            # store this gate in symmetric packed INT format, so reconstruct
++            # its ordinary weight instead of silently leaving it uninitialized.
++            if ".mlp.shared_expert_gate." in name:
++                gate_name, suffix = name.rsplit(".", 1)
++                if suffix in {"weight_packed", "weight_scale", "weight_shape"}:
++                    param_name = f"{gate_name}.weight"
++                    if is_pp_missing_parameter(param_name, self):
++                        continue
++                    if param_name not in params_dict:
++                        logger.warning_once(
++                            f"Parameter {param_name} not found in params_dict, "
++                            "skip loading packed shared-expert gate"
++                        )
++                        continue
++
++                    parts = packed_shared_gate_parts.setdefault(gate_name, {})
++                    parts[suffix] = loaded_weight
++                    required = {"weight_packed", "weight_scale", "weight_shape"}
++                    if required.issubset(parts):
++                        from compressed_tensors.compressors.pack_quantized import (
++                            unpack_from_int32,
++                        )
++                        from compressed_tensors.quantization import dequantize
++
++                        packed = parts["weight_packed"]
++                        shape = tuple(int(v) for v in parts["weight_shape"].tolist())
++                        matching_bits = [
++                            bits
++                            for bits in (4, 8)
++                            if (shape[-1] + (32 // bits) - 1) // (32 // bits)
++                            == packed.shape[-1]
++                        ]
++                        if len(matching_bits) != 1:
++                            raise ValueError(
++                                f"Cannot infer packed bit width for {gate_name}: "
++                                f"packed shape={tuple(packed.shape)}, shape={shape}"
++                            )
++                        unpacked = unpack_from_int32(
++                            packed, matching_bits[0], torch.Size(shape)
++                        )
++                        weight = dequantize(unpacked, parts["weight_scale"])
++                        param = params_dict[param_name]
++                        weight_loader = getattr(
++                            param, "weight_loader", default_weight_loader
++                        )
++                        weight_loader(param, weight)
++                        loaded_params.add(param_name)
++                        del packed_shared_gate_parts[gate_name]
++                    continue
++
+             # Remapping the name of FP8 kv-scale.
+             if name.endswith("scale"):
+                 name = maybe_remap_kv_scale_name(name, params_dict)
+@@ -425,6 +481,13 @@
+                     )
+                     weight_loader(param, loaded_weight)
+             loaded_params.add(name)
++        if packed_shared_gate_parts:
++            incomplete = {
++                name: sorted(parts) for name, parts in packed_shared_gate_parts.items()
++            }
++            raise ValueError(
++                f"Incomplete packed shared-expert gate tensors: {incomplete}"
++            )
+         return loaded_params
+ 
+ 
+@@ -557,6 +620,13 @@
+         "in_proj_ba": ["in_proj_b", "in_proj_a"],
+     }
+ 
++    # The checkpoint quantization metadata uses the text-only ``model.*``
++    # paths, while this multimodal wrapper nests them below language_model.
++    hf_to_vllm_mapper = (
++        Qwen3VLForConditionalGeneration.hf_to_vllm_mapper
++        | WeightsMapper(orig_to_new_prefix={"model.": "language_model.model."})
++    )
++
+     def __init__(self, *, vllm_config: VllmConfig, prefix: str = "model"):
+         # protocols have not __init__ method, so we need to use nn.Module.__init__
+         nn.Module.__init__(self)
+@@ -774,7 +844,6 @@
+         # protocols have not __init__ method, so we need to use nn.Module.__init__
+         nn.Module.__init__(self)
+         config: Qwen3_5MoeConfig = vllm_config.model_config.hf_config
+-        quant_config = vllm_config.quant_config
+         multimodal_config = vllm_config.model_config.multimodal_config
+ 
+         self.config = config
+@@ -783,13 +852,19 @@
+         # Qwen3.5 does not support multimodal pruning (EVS).
+         self.is_multimodal_pruning_enabled = False
+ 
+-        with self._mark_tower_model(vllm_config, {"image", "video"}):
+-            self.visual = Qwen3_VisionTransformer(
+-                config.vision_config,
+-                norm_eps=getattr(config, "rms_norm_eps", 1e-6),
+-                quant_config=quant_config,
+-                prefix=maybe_prefix(prefix, "visual"),
+-            )
++        if multimodal_config.language_model_only:
++            # Do not construct device-specific quantized vision layers only
++            # to replace the tower with a missing-stage marker afterwards.
++            self.visual = StageMissingLayer("vision_tower")
++            self._tower_model_names = ["visual"]
++        else:
++            with self._mark_tower_model(vllm_config, {"image", "video"}):
++                self.visual = Qwen3_VisionTransformer(
++                    config.vision_config,
++                    norm_eps=getattr(config, "rms_norm_eps", 1e-6),
++                    quant_config=vllm_config.quant_config,
++                    prefix=maybe_prefix(prefix, "visual"),
++                )
+ 
+         with self._mark_language_model(vllm_config):
+             self.language_model = Qwen3_5MoeForCausalLM(

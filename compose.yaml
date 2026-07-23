@@ -1,0 +1,75 @@
+name: intel-xpu-vllm
+
+services:
+  vllm:
+    image: ${VLLM_IMAGE:-intel-xpu-vllm:qwen35b-w4g32-mtp2-v0.1.0}
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-intel/vllm:0.21.0-ubuntu24.04-20260625@sha256:7576b5ef5b63076567fc56231525db34193ed6103654d45cd95f3f5448d2d0e1}
+        VCS_REF: ${VCS_REF:-local}
+        VERSION: ${RELEASE_VERSION:-0.1.0}
+        SOURCE_URL: ${SOURCE_URL:-local}
+    container_name: ${CONTAINER_NAME:-intel-xpu-vllm-qwen35}
+    devices:
+      - /dev/dri:/dev/dri
+    volumes:
+      - type: bind
+        source: ${MODEL_DIR:?Set MODEL_DIR in .env to the complete derived model directory}
+        target: /models/model
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: /dev/dri/by-path
+        target: /dev/dri/by-path
+        read_only: true
+        bind:
+          create_host_path: false
+      - hf-cache:/root/.cache/huggingface
+    ports:
+      - ${BIND_ADDRESS:-127.0.0.1}:${VLLM_PORT:-8000}:8000
+    shm_size: 10gb
+    stop_grace_period: 120s
+    restart: ${RESTART_POLICY:-no}
+    environment:
+      MODEL_PATH: /models/model
+      SERVED_MODEL_NAME: ${SERVED_MODEL_NAME:-qwen3.6-35b-a3b-awq-ct-mtp-2}
+      SERVER_HOST: 0.0.0.0
+      SERVER_PORT: 8000
+      MODEL_DTYPE: bfloat16
+      MAX_MODEL_LEN: 512
+      GPU_MEMORY_UTILIZATION: 0.80
+      BLOCK_SIZE: 64
+      MAX_NUM_SEQS: 1
+      MAX_NUM_BATCHED_TOKENS: 512
+      SPECULATIVE_CONFIG: '{"method":"mtp","num_speculative_tokens":2}'
+      MODEL_LOADER_EXTRA_CONFIG: '{"enable_weights_track":true}'
+      ENFORCE_EAGER: 1
+      LANGUAGE_MODEL_ONLY: 1
+      GENERATION_CONFIG: vllm
+      VLLM_WORKER_MULTIPROC_METHOD: spawn
+      VLLM_XPU_ENABLE_XPU_GRAPH: 0
+      HF_HOME: /root/.cache/huggingface
+      HUGGING_FACE_HUB_TOKEN: ${HF_TOKEN:-}
+      VLLM_API_KEY: ${VLLM_API_KEY:-}
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)
+      interval: 10s
+      timeout: 6s
+      retries: 120
+      start_period: 30s
+
+volumes:
+  hf-cache:

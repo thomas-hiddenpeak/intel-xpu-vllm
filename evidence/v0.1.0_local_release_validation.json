@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "kind": "local_release_baseline",
+  "validated_on": "2026-07-23",
+  "status": "PASS",
+  "subject": {
+    "image_tag": "intel-xpu-vllm:qwen35b-w4g32-mtp2-v0.1.0",
+    "local_image_id": "sha256:8211504190c21a01cb60c6bd36edd3a95344b8b8fbf2457f13ae5cdc6782495e",
+    "platform": "linux/amd64",
+    "model_id": "Qwen3.6-35B-A3B-AWQ-CT-MTP-W4G32",
+    "model_lock_sha256": "a99c9cad6500246097d02a86c00855eda626d2ce7285a4b9b7b086da745711a0",
+    "profile_sha256": "36ebae9e72b54b98015afc547c9544ad8f70305b68ecb0d625840da23fe4ae44"
+  },
+  "runtime": {
+    "vllm": "0.21.1.dev17+g0a4756bb5.xpu",
+    "vllm_xpu_kernels": "0.1.9",
+    "mtp_speculative_tokens": 2
+  },
+  "acceptance": {
+    "framework": "ModelScope EvalScope 1.9.0",
+    "summary_sha256": "630e8e1332521348b59b5b80ccea3472edfc304daf7ffd44fb27321e7453251c",
+    "result_manifest_sha256": "60617cecb7a608882cb7f74a9c8031777f0eb8cd9823d51cd8eaa6ea67662838",
+    "result_manifest_entries": 75,
+    "performance_output_tok_s": [
+      28.6867,
+      28.7686,
+      28.7234
+    ],
+    "performance_median_output_tok_s": 28.7234,
+    "performance_population_cv": 0.0011660249749466639,
+    "mtp_exact_acceptance_each_run": [
+      0.7102076124567474,
+      0.7102076124567474,
+      0.7102076124567474
+    ],
+    "arc_correct": "15/20",
+    "ceval_computer_network_correct": "13/19",
+    "api_errors": 0,
+    "correct_to_wrong": 0
+  },
+  "stability": {
+    "container_restart_count": 0,
+    "oom_killed": false,
+    "smoke_test": "PASS"
+  },
+  "scope": "This is a local hardware baseline. A GHCR candidate has a different registry digest and must receive its own external XPU acceptance attestation before promotion."
+}

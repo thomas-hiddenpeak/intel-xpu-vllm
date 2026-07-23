@@ -1,0 +1,362 @@
+name: Publish tested GHCR digest
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing vMAJOR.MINOR.PATCH or -rc.N tag
+        required: true
+        type: string
+      candidate_digest:
+        description: Exact sha256 digest emitted by Build GHCR candidate
+        required: true
+        type: string
+      acceptance_attestation_url:
+        description: HTTPS URL of the digest-bound external XPU attestation JSON
+        required: true
+        type: string
+      acceptance_attestation_sha256:
+        description: SHA256 of the attestation JSON, without the sha256 prefix
+        required: true
+        type: string
+      confirmation:
+        description: Type PROMOTE to allow the protected promotion job
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  PROFILE_PATH: profiles/qwen35-w4g32-mtp2.env
+  MODEL_LOCK_PATH: model/model.lock.json
+
+jobs:
+  verify:
+    name: Verify candidate and external XPU attestation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      image: ${{ steps.identity.outputs.image }}
+      digest: ${{ steps.identity.outputs.digest }}
+      commit: ${{ steps.identity.outputs.commit }}
+      release_tag: ${{ steps.identity.outputs.release_tag }}
+      attestation_sha256: ${{ steps.identity.outputs.attestation_sha256 }}
+
+    steps:
+      - name: Check out the requested release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          ref: ${{ inputs.release_tag }}
+          fetch-depth: 0
+
+      - name: Validate manual release gate and identity
+        id: identity
+        shell: bash
+        env:
+          RELEASE_ENABLED: ${{ vars.GHCR_RELEASE_ENABLED }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          CANDIDATE_DIGEST: ${{ inputs.candidate_digest }}
+          ATTESTATION_URL: ${{ inputs.acceptance_attestation_url }}
+          ATTESTATION_SHA256: ${{ inputs.acceptance_attestation_sha256 }}
+          CONFIRMATION: ${{ inputs.confirmation }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          if [[ "${RELEASE_ENABLED}" != "true" ]]; then
+            echo "Repository variable GHCR_RELEASE_ENABLED must be exactly true." >&2
+            exit 1
+          fi
+          if [[ "${CONFIRMATION}" != "PROMOTE" ]]; then
+            echo "confirmation must be exactly PROMOTE." >&2
+            exit 1
+          fi
+          if [[ ! "${RELEASE_TAG}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
+            echo "release_tag is invalid." >&2
+            exit 1
+          fi
+          if [[ ! "${CANDIDATE_DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "candidate_digest is invalid." >&2
+            exit 1
+          fi
+          if [[ ! "${ATTESTATION_SHA256}" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "acceptance_attestation_sha256 is invalid." >&2
+            exit 1
+          fi
+          if [[ ! "${ATTESTATION_URL}" =~ ^https://[^[:space:]]+$ ]]; then
+            echo "acceptance_attestation_url must be HTTPS." >&2
+            exit 1
+          fi
+
+          commit="$(git rev-parse HEAD)"
+          if ! git tag --points-at HEAD | grep -Fx -- "${RELEASE_TAG}" >/dev/null; then
+            echo "Checked-out commit is not pointed to by ${RELEASE_TAG}." >&2
+            exit 1
+          fi
+          tag_version="${RELEASE_TAG#v}"
+          release_version="${tag_version%%-rc.*}"
+          root_version="$(<VERSION)"
+          profile_version="$(awk -F= '$1 == "RELEASE_VERSION" {print $2}' "${PROFILE_PATH}")"
+          if [[ "${release_version}" != "${root_version}" \
+              || "${profile_version}" != "${root_version}" ]]; then
+            echo "Tag, VERSION and profile RELEASE_VERSION do not agree." >&2
+            exit 1
+          fi
+
+          owner="${OWNER,,}"
+          repository_name="${GITHUB_REPOSITORY#*/}"
+          repository_name="${repository_name,,}"
+          image="${REGISTRY}/${owner}/${repository_name}"
+          {
+            echo "image=${image}"
+            echo "digest=${CANDIDATE_DIGEST}"
+            echo "commit=${commit}"
+            echo "release_tag=${RELEASE_TAG}"
+            echo "attestation_sha256=${ATTESTATION_SHA256}"
+          } >>"${GITHUB_OUTPUT}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify digest is the candidate for this tagged commit
+        shell: bash
+        env:
+          IMAGE: ${{ steps.identity.outputs.image }}
+          DIGEST: ${{ steps.identity.outputs.digest }}
+          COMMIT: ${{ steps.identity.outputs.commit }}
+        run: |
+          candidate_digest="$(docker buildx imagetools inspect "${IMAGE}:sha-${COMMIT}" \
+            | awk '$1 == "Digest:" {print $2; exit}')"
+          if [[ "${candidate_digest}" != "${DIGEST}" ]]; then
+            echo "Candidate tag resolves to ${candidate_digest}, expected ${DIGEST}." >&2
+            exit 1
+          fi
+          docker buildx imagetools inspect "${IMAGE}@${DIGEST}" >/dev/null
+
+      - name: Download and verify external XPU attestation
+        shell: bash
+        env:
+          ATTESTATION_URL: ${{ inputs.acceptance_attestation_url }}
+          ATTESTATION_SHA256: ${{ steps.identity.outputs.attestation_sha256 }}
+          IMAGE: ${{ steps.identity.outputs.image }}
+          DIGEST: ${{ steps.identity.outputs.digest }}
+          COMMIT: ${{ steps.identity.outputs.commit }}
+        run: |
+          mkdir -p dist
+          curl --fail --show-error --silent --location --retry 3 \
+            --proto '=https' --tlsv1.2 --max-time 120 \
+            --output dist/external-xpu-attestation.json \
+            "${ATTESTATION_URL}"
+          echo "${ATTESTATION_SHA256}  dist/external-xpu-attestation.json" \
+            | sha256sum --check --strict
+          python release/validate_acceptance_attestation.py \
+            dist/external-xpu-attestation.json \
+            --root . \
+            --expected-image "${IMAGE}" \
+            --expected-digest "${DIGEST}" \
+            --expected-commit "${COMMIT}" \
+            --expected-profile "${PROFILE_PATH}" \
+            --expected-model-lock "${MODEL_LOCK_PATH}" \
+            --detached-evidence
+
+      - name: Preserve verified attestation for protected promotion
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: verified-xpu-attestation-${{ steps.identity.outputs.commit }}
+          path: dist/external-xpu-attestation.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Record the exact approval subject
+        shell: bash
+        run: |
+          {
+            echo "## Awaiting ghcr-release environment approval"
+            echo
+            echo '```text'
+            echo "${{ steps.identity.outputs.image }}@${{ steps.identity.outputs.digest }}"
+            echo "commit=${{ steps.identity.outputs.commit }}"
+            echo "attestation_sha256=${{ steps.identity.outputs.attestation_sha256 }}"
+            echo '```'
+            echo
+            echo "Approve only after independently reviewing the external XPU evidence and its provenance."
+          } >>"${GITHUB_STEP_SUMMARY}"
+
+  promote:
+    name: Promote reviewed digest
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: ghcr-release
+      url: ${{ github.server_url }}/${{ github.repository }}/packages
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+
+    steps:
+      - name: Check out the exact release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          ref: ${{ needs.verify.outputs.release_tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
+        with:
+          python-version: "3.12"
+
+      - name: Restore the verified XPU attestation
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: verified-xpu-attestation-${{ needs.verify.outputs.commit }}
+          path: dist
+
+      - name: Recheck attestation after the approval boundary
+        shell: bash
+        env:
+          ATTESTATION_SHA256: ${{ needs.verify.outputs.attestation_sha256 }}
+          IMAGE: ${{ needs.verify.outputs.image }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+        run: |
+          echo "${ATTESTATION_SHA256}  dist/external-xpu-attestation.json" \
+            | sha256sum --check --strict
+          python release/validate_acceptance_attestation.py \
+            dist/external-xpu-attestation.json \
+            --root . \
+            --expected-image "${IMAGE}" \
+            --expected-digest "${DIGEST}" \
+            --expected-commit "${COMMIT}" \
+            --expected-profile "${PROFILE_PATH}" \
+            --expected-model-lock "${MODEL_LOCK_PATH}" \
+            --detached-evidence
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f  # v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9  # v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add the version tag without rebuilding
+        shell: bash
+        env:
+          IMAGE: ${{ needs.verify.outputs.image }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+          VERSION: ${{ needs.verify.outputs.release_tag }}
+        run: |
+          docker buildx imagetools create --tag "${IMAGE}:${VERSION}" "${IMAGE}@${DIGEST}"
+          actual_digest="$(docker buildx imagetools inspect "${IMAGE}:${VERSION}" \
+            | awk '$1 == "Digest:" {print $2; exit}')"
+          if [[ "${actual_digest}" != "${DIGEST}" ]]; then
+            echo "Promoted tag digest ${actual_digest} does not match ${DIGEST}." >&2
+            exit 1
+          fi
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@3454372f43399081ed03b604cb2d021dabca52bb  # v3.8.2
+
+      - name: Sign the immutable digest with GitHub OIDC
+        shell: bash
+        env:
+          IMAGE: ${{ needs.verify.outputs.image }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+      - name: Generate and validate release manifest
+        shell: bash
+        env:
+          IMAGE: ${{ needs.verify.outputs.image }}
+          DIGEST: ${{ needs.verify.outputs.digest }}
+          COMMIT: ${{ needs.verify.outputs.commit }}
+          VERSION: ${{ needs.verify.outputs.release_tag }}
+          WORKFLOW_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python release/generate_manifest.py \
+            --version "${VERSION}" \
+            --repository "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --commit "${COMMIT}" \
+            --workflow-run-url "${WORKFLOW_RUN_URL}" \
+            --image "${IMAGE}" \
+            --digest "${DIGEST}" \
+            --profile "${PROFILE_PATH}" \
+            --model-lock "${MODEL_LOCK_PATH}" \
+            --evidence acceptance/thresholds.json \
+            --evidence acceptance/golden-quality.json \
+            --evidence docker/patches/PROVENANCE.md \
+            --evidence docker/patches/LICENSE.apache-2.0.txt \
+            --evidence evidence/g32_independent_validation.md \
+            --evidence evidence/g32_independent_validation_metrics.csv \
+            --evidence evidence/report_mtp_close_repeat.csv \
+            --evidence evidence/report_quality_gate.csv \
+            --acceptance-status approved-outside-workflow \
+            --acceptance-attestation dist/external-xpu-attestation.json \
+            --require-pinned-base \
+            --output dist/release-manifest.json
+          python release/validate_manifest.py dist/release-manifest.json
+          (cd dist && \
+            sha256sum external-xpu-attestation.json release-manifest.json \
+              >SHA256SUMS)
+
+      - name: Upload release metadata artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: release-metadata-${{ needs.verify.outputs.release_tag }}
+          path: |
+            dist/external-xpu-attestation.json
+            dist/release-manifest.json
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Create or update the GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.verify.outputs.release_tag }}
+        run: |
+          release_flags=()
+          if [[ "${VERSION}" == *-rc.* ]]; then
+            release_flags+=(--prerelease)
+          fi
+          if gh release view "${VERSION}" >/dev/null 2>&1; then
+            gh release upload "${VERSION}" \
+              dist/external-xpu-attestation.json \
+              dist/release-manifest.json dist/SHA256SUMS --clobber
+          else
+            gh release create "${VERSION}" \
+              dist/external-xpu-attestation.json \
+              dist/release-manifest.json dist/SHA256SUMS \
+              --verify-tag --generate-notes "${release_flags[@]}"
+          fi
+
+      - name: Record immutable pull reference
+        shell: bash
+        run: |
+          {
+            echo "## Published"
+            echo
+            echo '```text'
+            echo "${{ needs.verify.outputs.image }}@${{ needs.verify.outputs.digest }}"
+            echo '```'
+            echo
+            echo "The version tag points to the tested digest; no rebuild occurred during promotion."
+          } >>"${GITHUB_STEP_SUMMARY}"

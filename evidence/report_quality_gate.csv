@@ -1,0 +1,5 @@
+order,configuration,arc,ceval,item_gate,api_errors,result
+1,BF16 head,14/20,13/19,基线,0,对照
+2,W4G128 head,14/20,13/19,1 correct→wrong；1 wrong→correct,0,失败
+3,W4G64 head,13/20,未跑,未进入完整门禁,未跑完整门禁,Screen 拦截
+4,W4G32 head,15/20,13/19,0 correct→wrong；1 wrong→correct,0,通过本轮小门禁

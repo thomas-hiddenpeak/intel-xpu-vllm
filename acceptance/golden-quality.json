@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "kind": "qwen36_w4g32_mtp2_evalscope_quality_golden",
+  "served_model": "qwen3.6-35b-a3b-awq-ct-mtp-2",
+  "source": {
+    "description": "Independently validated W4G32 + MTP2 small quality gate from 2026-07-19",
+    "scope_warning": "This 39-item canary is not a full benchmark or a production-quality claim."
+  },
+  "datasets": {
+    "arc": {
+      "samples": 20,
+      "correct": 15,
+      "score": 0.75,
+      "items": [
+        {"index": 0, "sample_id": "\"Mercury_7175875\"", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "e57daebbd1c2e69689c7b4b44362212482757a22a87bf3c89b0606f238816520"},
+        {"index": 1, "sample_id": "\"Mercury_SC_409171\"", "target": "B", "acc": 1, "prediction": "B", "prompt_sha256": "be7319c98de6e063002ff2f59cc63ab38cbecf0333faf3a0975db6b05ffcfcd3"},
+        {"index": 2, "sample_id": "\"Mercury_SC_408547\"", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "e50dbd679e4e50287dab7b4b987aa7d20b125610727dce89712eb5a60d5c49c2"},
+        {"index": 3, "sample_id": "\"Mercury_407327\"", "target": "D", "acc": 1, "prediction": "D", "prompt_sha256": "5fd8d5df020fada2acd0f46853552a5ed5219628529c4b7c15d220c81a0cc3ad"},
+        {"index": 4, "sample_id": "\"MCAS_2006_9_44\"", "target": "D", "acc": 0, "prediction": "C", "prompt_sha256": "3add77db03ed5f11029e1a2200789d7351464fec41aa74e7f9d0e867cb7d43e5"},
+        {"index": 5, "sample_id": "\"Mercury_7270393\"", "target": "B", "acc": 0, "prediction": "T", "prompt_sha256": "5a5993c4c537dcc162ae20813f1d47ddb38c1a3f08d716f590bf2c52528f514b"},
+        {"index": 6, "sample_id": "\"MCAS_2014_5_7\"", "target": "C", "acc": 0, "prediction": "T", "prompt_sha256": "66fc7cb6f51587aa7cda25d0c4f98213ffdcc55ad6e7322dffbe9521e5a2a901"},
+        {"index": 7, "sample_id": "\"Mercury_7086660\"", "target": "C", "acc": 0, "prediction": "S", "prompt_sha256": "00cb2ebc16e4b9fe87c08131defd328ad71f9ffb7b184efa880d1738eda7542d"},
+        {"index": 8, "sample_id": "\"Mercury_7168805\"", "target": "B", "acc": 1, "prediction": "B", "prompt_sha256": "7a1096d4a25ac6b5c930db890948d4e0785e5d821960a32cbed30ee8f915df91"},
+        {"index": 9, "sample_id": "\"MCAS_2003_8_11\"", "target": "A", "acc": 1, "prediction": "A", "prompt_sha256": "03ab9457305eb9cd80328e76286cf5a10fee9514e887646e24fc0e8e92f732b0"},
+        {"index": 10, "sample_id": "\"Mercury_7250058\"", "target": "B", "acc": 1, "prediction": "B", "prompt_sha256": "f88b157027ba54b673d320c3111eb7baa7e5527eaf33b9c02175ce822220f9ce"},
+        {"index": 11, "sample_id": "\"Mercury_7012740\"", "target": "A", "acc": 1, "prediction": "A", "prompt_sha256": "e6615fb37db8e58be873be0ac9f010763922c89f98c287efb60cbc2fe1f07c90"},
+        {"index": 12, "sample_id": "\"Mercury_LBS10610\"", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "12df7b8e17f9dfc5e0c9ebaa33bfa2128781ec3bff9e20d520e8afc515bf8692"},
+        {"index": 13, "sample_id": "\"Mercury_SC_407400\"", "target": "C", "acc": 0, "prediction": "B", "prompt_sha256": "5afd506b43b73c276445ac6547f51afa3d7b9266e2d3c1b0aac65c07fa02bdb6"},
+        {"index": 14, "sample_id": "\"Mercury_7212993\"", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "dcaa491df3b9eb14503c7464fba7ee9dad123166e95eb6e3aaaa4b578466ad41"},
+        {"index": 15, "sample_id": "\"Mercury_SC_413240\"", "target": "A", "acc": 1, "prediction": "A", "prompt_sha256": "d3e2f27ee50854b3ea670cfdf3f178c3c63d0010973bd168f491e4bf63f9e195"},
+        {"index": 16, "sample_id": "\"Mercury_7186358\"", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "1cdf7ebf7f48b65ceec1e0b0686254abbc6cefc65dc3d69c0ea9c437efa685a0"},
+        {"index": 17, "sample_id": "\"Mercury_7166425\"", "target": "B", "acc": 1, "prediction": "B", "prompt_sha256": "24e3ad86a191bb3d8d03b421e25ef8f9361db063274d82baa1c0cd971657c15a"},
+        {"index": 18, "sample_id": "\"MDSA_2007_8_3\"", "target": "A", "acc": 1, "prediction": "A", "prompt_sha256": "50c01bb4acb57218b4fd94c1a786d1ccad3e7475a8980816fa328e81a1928d86"},
+        {"index": 19, "sample_id": "\"Mercury_7094290\"", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "ddaab4f767f853a5f834dfd2da7231387de6893fc9cfc8a9dd9725a981f9f46c"}
+      ]
+    },
+    "ceval": {
+      "samples": 19,
+      "correct": 13,
+      "score": 0.6842,
+      "items": [
+        {"index": 0, "sample_id": "0", "target": "C", "acc": 0, "prediction": "", "prompt_sha256": "86a7738713debd8d4c2fa653fd17f690fc7500ec43124a79295be4f252453b96"},
+        {"index": 1, "sample_id": "1", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "68303a4c5efb6cb02371dad5c5e983bb2d98630e11da139774b949db92e5ed42"},
+        {"index": 2, "sample_id": "2", "target": "C", "acc": 0, "prediction": "", "prompt_sha256": "742b53782fa8c69c0098f1e370bc1c34ce9ee26fb647e420e440a9b4c8f6a3c3"},
+        {"index": 3, "sample_id": "3", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "988371fb929c7b500a7ac3fa32e5cd66aa3308e49d50b630071d237729145010"},
+        {"index": 4, "sample_id": "4", "target": "D", "acc": 0, "prediction": "", "prompt_sha256": "47014cded1f729e6a0dc79f1b75adb084dee6d09aafcefe3ebd3b2f3cbc82781"},
+        {"index": 5, "sample_id": "5", "target": "D", "acc": 1, "prediction": "D", "prompt_sha256": "47ea31a4710d0b66a6d898455ddee9cfe724f24434917f2308c45393becece90"},
+        {"index": 6, "sample_id": "6", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "87b017f9f4652ac38d12e132a38470e06006febe2dda44e38911dec1d3edec45"},
+        {"index": 7, "sample_id": "7", "target": "D", "acc": 1, "prediction": "D", "prompt_sha256": "ac89392dd823460f56bca1b57556e70a1478f3395f2bc52f9c8e43e08bad8385"},
+        {"index": 8, "sample_id": "8", "target": "C", "acc": 0, "prediction": "A", "prompt_sha256": "fdbd55d34ed4f41685615b877f123d6810d155b28c5373ce0bd9e9c817a933c2"},
+        {"index": 9, "sample_id": "9", "target": "D", "acc": 1, "prediction": "D", "prompt_sha256": "64888df338ae4cf07b8b567dcf41621c78a8d5eaf0dadeb62362f0da7946bbe0"},
+        {"index": 10, "sample_id": "10", "target": "B", "acc": 1, "prediction": "B", "prompt_sha256": "9912cb352086a9c84e704beb8f809dc204367917ed942bb41d52ff6cc645b536"},
+        {"index": 11, "sample_id": "11", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "e5ed08a6b066927c1cd95f8852f10fe1b3affe8ea69bdf56c5e3ac27254f70c2"},
+        {"index": 12, "sample_id": "12", "target": "B", "acc": 0, "prediction": "C", "prompt_sha256": "7cca6444215d3c3fd0c2c6e853495d2c69698e2038a00550451f68791664e400"},
+        {"index": 13, "sample_id": "13", "target": "A", "acc": 1, "prediction": "A", "prompt_sha256": "1d1740b099660c177e3c99e69b87cbdae6e29667a79bf6b23b3a5220157e5751"},
+        {"index": 14, "sample_id": "14", "target": "D", "acc": 1, "prediction": "D", "prompt_sha256": "91b5bff6acf7ce553f538ab46f5d96261475e6d69e77d50b0ffff26d85b9494e"},
+        {"index": 15, "sample_id": "15", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "376a7cd953c664fec7ce2e49e3e53017977e9758f8e181bb2b1dbac10010e52f"},
+        {"index": 16, "sample_id": "16", "target": "A", "acc": 1, "prediction": "A", "prompt_sha256": "bd0ab75906a240bd6d3ebed0ae92a5479df3ea43657450157f57b4f763b5c313"},
+        {"index": 17, "sample_id": "17", "target": "B", "acc": 0, "prediction": "C", "prompt_sha256": "6f83a69745cb811fb0f4a89bb7d1d5c1d6d38707eeb0b673c8e8dbf6c789fdc9"},
+        {"index": 18, "sample_id": "18", "target": "C", "acc": 1, "prediction": "C", "prompt_sha256": "71181590c2f051cb24b4dd56e15e81b4a8b5be7f73f7c0963ccf90a59fa96ea8"}
+      ]
+    }
+  }
+}
