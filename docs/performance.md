@@ -1,6 +1,6 @@
-# Validated performance baseline
+# Validated performance baselines
 
-## Deployable configuration
+## Formal 35B deployable configuration
 
 The release incumbent is intentionally narrow:
 
@@ -12,8 +12,10 @@ The release incumbent is intentionally narrow:
 - `max_num_seqs=1`, EvalScope parallelism 1;
 - BF16 activations, 512-token maximum context.
 
-MTP3/4, parallelism 2, full-decode graph, RMSNorm candidates, small-M remap,
-and N128/N256 MoE variants are research results, not release defaults.
+For the 35B profile, MTP3/4, parallelism 2, full-decode graph, RMSNorm
+candidates, small-M remap, and N128/N256 MoE variants are research results, not
+release defaults. This statement does not limit the image's configurable MTP
+depth: the separate 27B compatibility campaign evaluated depths 1 through 5.
 
 ## Reference workload
 
@@ -62,6 +64,19 @@ This is a regression smoke gate, not a general model-quality claim or a
 leaderboard score. It does not establish long-context, open-generation, or
 production-domain equivalence.
 
+## 27B engineering compatibility baseline
+
+`Qwen3.6-27B-AWQ-INT4` was evaluated on the same runtime family and XPU kernels,
+but not bound to the final v0.1.0 image ID. Under the same strict random 256-to-64
+shape, MTP3 led the five-depth sweep at `7.5485 output tok/s`; on approximately
+410-token GSM8K generations, MTP4 led at `12.55 output tok/s`. All five depths
+scored ARC 20/20, GSM8K 20/20, and C-Eval network 15/19 on the fixed small set.
+
+See `evidence/qwen36_27b_mtp_evalscope.md` for the complete single-run table, image
+attribution, memory observations, cold-start risk, and evaluation limits. These
+numbers are not part of the 35B release gate and cannot be compared directly
+with the 35B throughput as a model-quality or efficiency ranking.
+
 ## Acceptance on another equivalent device
 
 Use a cold, clean service and the exact model/image/profile. Record host
@@ -73,7 +88,7 @@ A practical initial same-configuration gate is:
 
 - 20/20 successful requests per round, with exact token lengths;
 - no OOM, device reset, container restart, or API error;
-- median output throughput at least `25.5 token/s` (90% of the recent
+- median output throughput at least `25.47 token/s` (90% of the recent
   `28.2985` center);
 - ARC at least 15/20 and C-Eval at least 13/19, with no release-baseline
   correct-to-wrong item;
@@ -92,6 +107,7 @@ The compact release evidence is retained in:
 - `evidence/report_quality_gate.csv`
 - `evidence/report_mtp_close_repeat.csv`
 - `evidence/v0.1.0_local_release_validation.json`
+- `evidence/qwen36_27b_mtp_evalscope.md`
 
 The independent report also documents the model index/header audit, target and
 draft quantization split, exact payload identity, token conservation, and the

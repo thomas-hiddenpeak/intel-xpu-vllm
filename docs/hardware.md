@@ -32,8 +32,9 @@ An equivalent target should provide:
 
 - the same `8086:64a0` graphics device and `xe` driver, or a separately
   revalidated Intel XPU;
-- at least 32 GiB RAM for this 22.3 GB logical checkpoint and runtime working
-  memory;
+- at least 32 GiB RAM for the formal 35B 22.3 GB logical checkpoint and runtime
+  working memory; 27B was also evaluated only on this 32 GiB host, so no lower
+  memory minimum is claimed;
 - a render node below `/dev/dri` accessible to the container runtime;
 - compatible Level Zero/OpenCL userspace and host driver versions;
 - adequate cooling and the same performance/power policy during comparison.
@@ -65,7 +66,8 @@ Before starting the service, require all of the following:
 2. At least one `/dev/dri/renderD*` node exists and is accessible.
 3. Level Zero or PyTorch XPU enumeration finds the device.
 4. Available memory is sufficient and no unrelated model service owns the GPU.
-5. The 17-file model lock verifies completely.
+5. For the formal 35B profile, the 17-file model lock verifies completely. A
+   compatibility model requires its own pinned revision and hashes.
 
 Performance comparisons should use the same AC power state, thermal settling,
 BIOS/DTT policy, and background workload. A container image alone cannot make

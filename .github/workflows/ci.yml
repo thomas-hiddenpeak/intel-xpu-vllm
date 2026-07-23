@@ -142,6 +142,28 @@ jobs:
             python -m json.tool "$json_file" >/dev/null
           done
 
+      - name: Validate Compose profiles
+        shell: bash
+        run: |
+          validate_profile() {
+            local profile="$1"
+            local expected_context="$2"
+            local expected_mtp="$3"
+            local expected_model="$4"
+            docker compose --env-file "$profile" --file compose.yaml \
+              config --quiet
+            docker compose --env-file "$profile" --file compose.yaml \
+              config --format json | python -c \
+              'import json, sys; env = json.load(sys.stdin)["services"]["vllm"]["environment"]; assert env["MAX_MODEL_LEN"] == sys.argv[1]; speculative = json.loads(env["SPECULATIVE_CONFIG"]); assert speculative["num_speculative_tokens"] == int(sys.argv[2]); assert env["SERVED_MODEL_NAME"] == sys.argv[3]' \
+              "$expected_context" "$expected_mtp" "$expected_model"
+          }
+          validate_profile \
+            profiles/qwen35-w4g32-mtp2.env \
+            512 2 qwen3.6-35b-a3b-awq-ct-mtp-2
+          validate_profile \
+            profiles/qwen27-awq-mtp3.env \
+            1024 3 qwen3.6-27b-awq-int4-mtp-3
+
       - name: Reject accidentally committed model weights and secrets
         shell: bash
         run: |

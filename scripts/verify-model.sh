@@ -5,17 +5,27 @@ set -euo pipefail
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib.sh
 source "${script_dir}/lib.sh"
-manifest="${MODEL_MANIFEST:-${ROOT_DIR}/model/model.lock.json}"
+
+caller_model_dir="${MODEL_DIR:-}"
+caller_manifest="${MODEL_MANIFEST:-}"
+if [[ -f "${ENV_FILE}" ]]; then
+  load_env
+fi
 
 model_dir="${MODEL_DIR:-}"
+manifest="${MODEL_MANIFEST:-${ROOT_DIR}/model/model.lock.json}"
+if [[ -n "${caller_model_dir}" ]]; then
+  model_dir="${caller_model_dir}"
+fi
+if [[ -n "${caller_manifest}" ]]; then
+  manifest="${caller_manifest}"
+fi
 if [[ $# -gt 0 && "${1}" != -* ]]; then
   model_dir="$1"
   shift
 fi
-
-if [[ -z "${model_dir}" && -f "${ENV_FILE}" ]]; then
-  load_env
-  model_dir="${MODEL_DIR:-}"
+if [[ "${manifest}" != /* ]]; then
+  manifest="${ROOT_DIR}/${manifest}"
 fi
 
 if [[ -z "${model_dir}" ]]; then
