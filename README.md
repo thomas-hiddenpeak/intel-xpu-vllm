@@ -10,6 +10,52 @@
 > `--language-model-only`。已验证设备是 Intel Core Ultra 7 258V / Arc 140V；
 > 本项目不是 Intel 官方产品，也不构成生产 SLA。
 
+## 项目工作与可复用价值
+
+在锁定的 Intel vLLM/XPU 基线中，Qwen3.6 的 compressed-tensors 低比特
+MoE、GDN + MTP speculative decoding、派生量化输出头与可复现实机验收之间
+存在多处衔接缺口。本项目把这些问题整理为一条覆盖模型准备、XPU 执行、评测
+和发布的可重建、可验证、可迁移工程链路。
+
+- **补齐 Intel XPU 的关键执行路径。** 项目为锁定的 vLLM 基线维护五个可审计
+  的下游补丁，覆盖 GDN speculative state 传递、compressed-tensors W4A16
+  MoE 路由与原生 INT4 expert backend、Qwen checkpoint 布局兼容，以及
+  target/MTP 共享量化 `lm_head`。每个补丁都记录上游基线、验证方式和未来移除
+  条件，详见[补丁来源与边界](docker/patches/PROVENANCE.md)。
+
+- **把 35B 派生模型变成可验证的工程工件。** 在合法取得源权重后，仓库为
+  正式 35B 路径提供 MTP 权重接入和 W4G32 `lm_head` 派生工具；源 checkpoint
+  保持只读，工具检查 safetensors 结构、tensor shape、量化配置和来源哈希，
+  最终再用完整文件清单、大小与 SHA-256 锁定逻辑模型。其他设备因此可以重建
+  或核验这一 35B checkpoint，而不依赖本机绝对路径或 hard-link inode，详见
+  [模型准备与完整性](docs/model.md)。
+
+- **用分层门禁筛选优化，而不是只保留最快的一次。** 项目比较了 `lm_head`
+  量化组大小、MTP 深度、MoE kernel tile、graph/eager、并发、RMSNorm 和
+  small-M 等候选；只有同时满足吞吐、逐题质量、MTP counter、token 守恒和
+  运行稳定性的组合才进入正式 profile。W4G32 最终晋级，而未通过或收益落在
+  噪声内的候选被明确留在研究边界，详见[性能与晋级结果](docs/performance.md)和
+  [W4G32 独立复核](evidence/g32_independent_validation.md)。前代同栈镜像上的
+  27B MTP1～5 扫描还显示，draft 接受率与端到端吞吐并非单调关系，因此 profile
+  需要按真实负载复测，详见
+  [27B EvalScope 工程验证](evidence/qwen36_27b_mtp_evalscope.md)。
+
+- **把简单测速升级为可复现验收。** EvalScope runner 固定 payload、预热、
+  随机种子和输出长度，联合检查三轮中位数、逐题质量回退、精确 MTP counter、
+  token 守恒和 API error，并生成完整性 manifest，供结果离线校验与重新分析；
+  实机发布门禁再单独核对 OOM、设备 reset 与容器重启，详见
+  [验收合同](acceptance/README.md)和[发布与复用流程](docs/release.md)。
+
+- **把单机成果整理为可迁移的交付流程。** 仓库提供固定 digest 的构建配置、
+  独立模型 profile 与 lock、主机体检、模型校验、smoke test、离线搬运和实机
+  验收工具；候选镜像还可通过 SBOM、provenance、签名、外部 XPU attestation
+  和 release manifest 完成可追溯提升与回滚，详见
+  [发布与复用流程](docs/release.md)。
+
+这些成果受锁定软件栈和已声明硬件合同约束，不代表补丁已经进入上游 vLLM，
+也不构成所有 Intel XPU 的通用支持承诺。当前正式发布合同仍只绑定
+35B-A3B/MTP2；27B 属于工程兼容路径，模型权重不随仓库或镜像分发。
+
 ## 能力总览
 
 | 项目 | 35B-A3B 正式基线 | 27B 工程兼容路径（前代同栈证据） |
